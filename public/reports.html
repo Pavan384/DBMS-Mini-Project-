@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Reports & Analytics | PMS</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap" rel="stylesheet">
+    
+    <style>
+        body { 
+            font-family: 'Poppins', sans-serif; 
+            background-color: #f4f7f6;
+            color: #333;
+        }
+        .navbar { 
+            background-color: #007bff;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+        .sidebar-nav .nav-link {
+            color: white;
+            padding: 15px 20px;
+            font-weight: 500;
+        }
+        /* Active link highlight for Reports page */
+        .sidebar-nav .nav-link.active {
+            background-color: #0056b3; 
+            border-left: 5px solid #ffc107; 
+        }
+        .main-content {
+            padding: 30px;
+        }
+        .report-card {
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
+            border-radius: 10px;
+            min-height: 350px;
+        }
+        .filter-card {
+            border-left: 5px solid #17a2b8;
+        }
+        /* Summary Card Styles (copied from dashboard for consistency) */
+        .summary-card-income { border-color: #28a745; background-color: #e6ffed; }
+        .summary-card-expense { border-color: #dc3545; background-color: #ffe6e6; }
+        .summary-card-net { border-color: #17a2b8; background-color: #e0f7fa; }
+    </style>
+</head>
+<body>
+    <div class="d-flex" id="wrapper">
+        
+        <div class="bg-primary text-white border-end" id="sidebar-wrapper" style="width: 250px;">
+            <div class="sidebar-heading p-3 border-bottom border-secondary text-center">
+                <i class="fas fa-chart-pie me-2"></i> 
+                <span class="fs-5 fw-bold">PMS Control</span>
+            </div>
+            <div class="list-group list-group-flush sidebar-nav">
+                <a href="user-dashboard.html" class="nav-link">
+                    <i class="fas fa-home me-2"></i> Dashboard
+                </a>
+                <a href="transactions.html" class="nav-link">
+                    <i class="fas fa-exchange-alt me-2"></i> Transactions
+                </a>
+                <a href="reports.html" class="nav-link active">
+                    <i class="fas fa-chart-line me-2"></i> Reports & Analytics
+                </a>
+                <a href="#" class="nav-link text-warning" onclick="alert('Settings page to be implemented.');">
+                    <i class="fas fa-cog me-2"></i> Settings
+                </a>
+            </div>
+        </div>
+        <div id="page-content-wrapper" class="w-100">
+            <nav class="navbar navbar-expand-lg navbar-light bg-white border-bottom shadow-sm">
+                <div class="container-fluid">
+                    <button class="btn btn-outline-primary me-3" id="sidebarToggle">
+                        <i class="fas fa-bars"></i>
+                    </button>
+                    <h1 class="h3 mb-0 text-muted">Reports & Analytics</h1>
+                    
+                    <div class="d-flex align-items-center">
+                        <span class="text-dark me-3">
+                            Hello, <strong id="loggedInUser">User!</strong> 
+                        </span>
+                        <button id="logoutBtn" class="btn btn-danger btn-sm">
+                            <i class="fas fa-sign-out-alt me-1"></i> Logout
+                        </button>
+                    </div>
+                </div>
+            </nav>
+            <div class="container-fluid main-content">
+                <h2 class="mb-4">Deep Dive into Your Finances</h2>
+
+                <div class="row g-4 mb-5" id="reportSummaryCards">
+                    <div class="col-md-4">
+                        <div class="card p-3 summary-card-income">
+                            <h6 class="text-success mb-1">TOTAL INCOME</h6>
+                            <h3 class="fw-bold mb-0">₹ <span id="reportTotalIncome">...</span></h3>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="card p-3 summary-card-expense">
+                            <h6 class="text-danger mb-1">TOTAL EXPENSE</h6>
+                            <h3 class="fw-bold mb-0">₹ <span id="reportTotalExpense">...</span></h3>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="card p-3 summary-card-net">
+                            <h6 class="text-info mb-1">NET FLOW</h6>
+                            <h3 class="fw-bold mb-0">₹ <span id="reportNetFlow">...</span></h3>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="row g-4 mb-5">
+                    
+                    <div class="col-lg-3">
+                        <div class="card report-card filter-card h-100">
+                            <div class="card-header bg-white fw-bold border-bottom-0">
+                                <i class="fas fa-filter me-1 text-info"></i> Data Filters
+                            </div>
+                            <div class="card-body">
+                                <form id="reportFilterForm">
+                                    <div class="mb-3">
+                                        <label for="startDate" class="form-label small">Start Date</label>
+                                        <input type="date" id="startDate" class="form-control" required>
+                                    </div>
+                                    <div class="mb-3">
+                                        <label for="endDate" class="form-label small">End Date</label>
+                                        <input type="date" id="endDate" class="form-control" required>
+                                    </div>
+                                    <div class="mb-3">
+                                        <label for="categoryFilter" class="form-label small">Filter by Category</label>
+                                        <select id="categoryFilter" class="form-select">
+                                            <option value="all">All Categories</option>
+                                            <option value="Salary">Salary</option>
+                                            <option value="Rent">Housing/Rent</option>
+                                            <option value="Food & Dining">Food & Dining</option>
+                                            <option value="Transport">Transport</option>
+                                            <option value="Utilities">Utilities</option>
+                                            <option id="otherCategoryOption" value="Other">Other</option>
+                                        </select>
+                                    </div>
+                                    <button type="submit" class="btn btn-info w-100 mt-2">
+                                        <i class="fas fa-sync me-1"></i> Generate Report
+                                    </button>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="col-lg-9">
+                        <div class="card report-card shadow-sm">
+                            <div class="card-header bg-white fw-bold">
+                                <i class="fas fa-chart-area me-1 text-primary"></i> Monthly Net Flow
+                            </div>
+                            <div class="card-body">
+                                <div style="height: 300px;"><canvas id="netFlowChart"></canvas></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="row g-4">
+                    
+                    <div class="col-lg-6">
+                        <div class="card report-card shadow-sm">
+                            <div class="card-header bg-white fw-bold">
+                                <i class="fas fa-chart-pie me-1 text-danger"></i> Expense Breakdown by Category
+                            </div>
+                            <div class="card-body">
+                                <div style="height: 300px;"><canvas id="expensePieChart"></canvas></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="col-lg-6">
+                        <div class="card report-card shadow-sm" style="min-height: 300px;">
+                            <div class="card-header bg-white fw-bold">
+                                <i class="fas fa-star me-1 text-success"></i> Key Statistics
+                            </div>
+                            <div class="card-body">
+                                <ul class="list-group list-group-flush" id="keyStatsList">
+                                    <li class="list-group-item text-center text-muted">Loading statistics...</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                </div> </div>
+            </div>
+        </div>
+    
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
+    <script>
+        let netFlowChartInstance, expensePieChartInstance;
+        let allTransactions = []; // Store all transactions globally
+
+        // Helper function for currency formatting
+        const formatCurrency = (amount) => {
+            return `${Math.abs(amount).toLocaleString('en-IN')}`;
+        };
+
+        // Function to create/update the Net Flow Chart (Line Chart)
+        function drawNetFlowChart(data) {
+            const ctx = document.getElementById('netFlowChart').getContext('2d');
+            if (netFlowChartInstance) {
+                netFlowChartInstance.destroy();
+            }
+            netFlowChartInstance = new Chart(ctx, {
+                type: 'line',
+                data: data,
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            beginAtZero: false,
+                            title: { display: true, text: 'Amount (₹)' }
+                        }
+                    },
+                    plugins: {
+                        legend: { display: false }
+                    }
+                }
+            });
+        }
+
+        // Function to create/update the Expense Pie Chart (Doughnut Chart)
+        function drawExpensePieChart(data) {
+            const ctx = document.getElementById('expensePieChart').getContext('2d');
+            if (expensePieChartInstance) {
+                expensePieChartInstance.destroy();
+            }
+            expensePieChartInstance = new Chart(ctx, {
+                type: 'doughnut',
+                data: data,
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { position: 'right' },
+                        title: { display: true, text: 'Expense Distribution' }
+                    }
+                }
+            });
+        }
+        
+        // Function to calculate and update statistics (Summary Cards and Key Stats)
+        function updateReportStats(filteredTransactions) {
+            let totalIncome = 0;
+            let totalExpense = 0;
+            let categoryBreakdown = {};
+            let highestExpense = { amount: 0, description: 'N/A', category: 'N/A' };
+            let totalDays = 1; // Default to 1 to avoid division by zero
+
+            if (filteredTransactions.length > 0) {
+                const dates = filteredTransactions.map(t => new Date(t.date));
+                const minDate = new Date(Math.min(...dates));
+                const maxDate = new Date(Math.max(...dates));
+                totalDays = Math.ceil((maxDate - minDate) / (1000 * 60 * 60 * 24)) + 1;
+            }
+            
+            // 1. Calculate Summary and Breakdown
+            filteredTransactions.forEach(t => {
+                if (t.type === 'income') {
+                    totalIncome += t.amount;
+                } else {
+                    const expenseAmount = Math.abs(t.amount);
+                    totalExpense += expenseAmount;
+                    
+                    // Expense Breakdown
+                    categoryBreakdown[t.category] = (categoryBreakdown[t.category] || 0) + expenseAmount;
+
+                    // Highest Expense
+                    if (expenseAmount > highestExpense.amount) {
+                        highestExpense = { amount: expenseAmount, description: t.description, category: t.category };
+                    }
+                }
+            });
+
+            const netFlow = totalIncome - totalExpense;
+            const avgDailySpend = totalExpense / totalDays;
+
+
+            // 2. Update Summary Cards
+            document.getElementById('reportTotalIncome').textContent = formatCurrency(totalIncome);
+            document.getElementById('reportTotalExpense').textContent = formatCurrency(totalExpense);
+            document.getElementById('reportNetFlow').textContent = formatCurrency(netFlow);
+
+            const netCard = document.querySelector('.summary-card-net').parentNode;
+            netCard.className = netFlow < 0 ? 'col-md-4' : 'col-md-4'; // Resetting class names for simplicity, you can re-apply border colors if needed.
+
+            
+            // 3. Update Key Statistics
+            const keyStatsList = document.getElementById('keyStatsList');
+            keyStatsList.innerHTML = `
+                <li class="list-group-item d-flex justify-content-between align-items-center">
+                    Highest Expense Transaction:
+                    <span class="fw-bold text-danger">₹ ${formatCurrency(highestExpense.amount)} (${highestExpense.category})</span>
+                </li>
+                <li class="list-group-item d-flex justify-content-between align-items-center">
+                    Average Daily Spend (in period):
+                    <span class="fw-bold text-dark">₹ ${avgDailySpend.toFixed(2)}</span>
+                </li>
+                <li class="list-group-item d-flex justify-content-between align-items-center">
+                    Total Income in Period:
+                    <span class="fw-bold text-success">₹ ${formatCurrency(totalIncome)}</span>
+                </li>
+                <li class="list-group-item d-flex justify-content-between align-items-center">
+                    Total Transactions Count:
+                    <span class="fw-bold text-primary">${filteredTransactions.length}</span>
+                </li>
+            `;
+            
+            // 4. Prepare Chart Data
+            const pieChartLabels = Object.keys(categoryBreakdown);
+            const pieChartData = pieChartLabels.map(cat => categoryBreakdown[cat]);
+
+            const expensePieData = {
+                labels: pieChartLabels,
+                datasets: [{
+                    label: 'Expense Breakdown',
+                    data: pieChartData,
+                    backgroundColor: ['#dc3545', '#ffc107', '#17a2b8', '#28a745', '#6f42c1', '#fd7e14', '#e83e8c'], // Add more colors
+                    hoverOffset: 4
+                }]
+            };
+
+            // Monthly Net Flow Data (Requires complex grouping logic, using simplified placeholder for now)
+            // Real Logic: Group transactions by month, calculate net for each month.
+            const netFlowChartData = {
+                 // Using placeholder data to keep the line chart functional without complex grouping
+                labels: ['Period Start', 'Mid Point', 'Period End'], 
+                datasets: [{
+                    label: 'Net Flow (Income - Expense)',
+                    data: [totalIncome, netFlow / 2, netFlow], 
+                    borderColor: netFlow >= 0 ? '#28a745' : '#dc3545',
+                    backgroundColor: netFlow >= 0 ? 'rgba(40, 167, 69, 0.2)' : 'rgba(220, 53, 69, 0.2)',
+                    tension: 0.3,
+                    fill: true
+                }]
+            };
+            
+            // 5. Draw Charts
+            drawExpensePieChart(expensePieData);
+            drawNetFlowChart(netFlowChartData);
+        }
+
+        // ⭐ Main Function to fetch all data once and then filter it
+        async function fetchAllTransactions() {
+            const userId = localStorage.getItem('user_id');
+            const url = `/api/transactions/${userId}`; // Your backend API endpoint
+            
+            try {
+                const response = await fetch(url);
+                const data = await response.json();
+                
+                if (!data.success) {
+                    throw new Error(data.message || 'Failed to fetch all transactions.');
+                }
+                
+                // Store all transactions globally
+                allTransactions = data.transactions;
+
+                // Dynamically populate category filter options
+                const categories = [...new Set(allTransactions.map(t => t.category))].filter(Boolean); // Get unique categories
+                const categoryFilter = document.getElementById('categoryFilter');
+                
+                // Clear existing options except 'All Categories'
+                while (categoryFilter.options.length > 1) {
+                    categoryFilter.remove(1);
+                }
+
+                categories.sort().forEach(cat => {
+                    if (cat !== 'Other' && cat !== 'Salary' && cat !== 'Rent' && cat !== 'Food & Dining' && cat !== 'Transport' && cat !== 'Utilities') {
+                        const option = document.createElement('option');
+                        option.value = cat;
+                        option.textContent = cat;
+                        categoryFilter.appendChild(option);
+                    }
+                });
+
+                // Trigger initial report generation
+                generateReport(); 
+
+            } catch (error) {
+                console.error('Error fetching transactions for reports:', error);
+                document.getElementById('reportTotalIncome').textContent = 'Error';
+                document.getElementById('keyStatsList').innerHTML = '<li class="list-group-item text-danger text-center">🛑 Failed to load data.</li>';
+            }
+        }
+        
+        // Function to filter transactions based on form inputs
+        function generateReport() {
+            const startDate = new Date(document.getElementById('startDate').value);
+            const endDate = new Date(document.getElementById('endDate').value);
+            const category = document.getElementById('categoryFilter').value;
+            
+            // Apply Filters
+            const filtered = allTransactions.filter(t => {
+                const tDate = new Date(t.date);
+                const dateMatch = tDate >= startDate && tDate <= endDate;
+                const categoryMatch = category === 'all' || t.category === category;
+                
+                return dateMatch && categoryMatch;
+            });
+            
+            // Update the UI with the filtered data
+            updateReportStats(filtered);
+        }
+
+
+        // --- DOM Ready Logic ---
+        document.addEventListener('DOMContentLoaded', () => {
+            const userName = localStorage.getItem('userName');
+            const userRole = localStorage.getItem('userRole');
+
+            // 1. Security Check
+            if (userRole !== 'user') {
+                alert('Access Denied or Session Expired. Please login.');
+                localStorage.clear();
+                window.location.href = 'login.html';
+                return;
+            }
+            document.getElementById('loggedInUser').textContent = userName;
+
+            // 2. Set Default Dates (Last 30 days)
+            const today = new Date();
+            const endDate = today.toISOString().slice(0, 10);
+            const startDate = new Date(today);
+            startDate.setDate(today.getDate() - 30);
+            document.getElementById('endDate').value = endDate;
+            document.getElementById('startDate').value = startDate.toISOString().slice(0, 10);
+            
+            // 3. Initial Data Fetch and Report Generation
+            fetchAllTransactions();
+
+
+            // 4. Report Filter Form Submission Handler
+            document.getElementById('reportFilterForm').addEventListener('submit', (e) => {
+                e.preventDefault();
+                generateReport();
+            });
+
+            // 5. Sidebar Toggle and Logout
+            const sidebarToggle = document.getElementById('sidebarToggle');
+            const wrapper = document.getElementById('wrapper');
+            sidebarToggle.addEventListener('click', () => {
+                wrapper.classList.toggle('toggled');
+            });
+            document.getElementById('logoutBtn').addEventListener('click', () => {
+                localStorage.clear(); 
+                window.location.href = 'login.html'; 
+            });
+        });
+    </script>
+</body>
+</html>

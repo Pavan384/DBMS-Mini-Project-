@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PMS Login / Register</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap" rel="stylesheet">
+    
+    <style>
+        body {
+            font-family: 'Poppins', sans-serif;
+            background-color: #f8f9fa;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+        .auth-container {
+            background: #ffffff;
+            padding: 40px;
+            border-radius: 12px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.1);
+            max-width: 400px;
+            width: 100%;
+        }
+        /* Custom Register Button Color */
+        .btn-register {
+            background-color: #28a745;
+            border-color: #28a745;
+        }
+        .btn-register:hover {
+            background-color: #1e7e34;
+            border-color: #1e7e34;
+        }
+    </style>
+</head>
+<body>
+    <div class="auth-container">
+        <div id="loginSection">
+            <h1 class="text-center mb-1">System Login</h1>
+            <p class="text-center text-muted mb-4">Access your Personal Finance Manager</p>
+            
+            <form id="loginForm">
+                <div class="mb-3">
+                    <input type="text" id="login-username" class="form-control form-control-lg" placeholder="Email or Username" required autocomplete="username">
+                </div>
+                
+                <div class="mb-3">
+                    <input type="password" id="login-password" class="form-control form-control-lg" placeholder="Password" required autocomplete="current-password">
+                </div>
+
+                <div id="login-message" class="alert d-none" role="alert"></div>
+                
+                <button type="button" id="userLoginButton" class="btn btn-primary btn-lg w-100 mb-2">Log In (User)</button>
+                
+                <button type="button" id="adminLoginButton" class="btn btn-danger btn-lg w-100 mb-3">Admin Log In</button>
+            </form>
+            
+            <p class="text-center mb-0">
+                Don't have an account? <a onclick="switchForm('register')" class="text-primary" style="cursor: pointer;">Register here</a>
+            </p>
+        </div>
+        
+        <div id="registerSection" class="d-none">
+            <h1 class="text-center mb-1">Register Account</h1>
+            <p class="text-center text-muted mb-4">Create your new PMS account</p>
+            
+            <form id="registerForm">
+                <div class="mb-3">
+                    <input type="text" id="reg-username" class="form-control" placeholder="Full Name" required>
+                </div>
+
+                <div class="mb-3">
+                    <input type="email" id="reg-email" class="form-control" placeholder="Email Address" required>
+                </div>
+                
+                <div class="mb-3">
+                    <input type="password" id="reg-password" class="form-control" placeholder="Password (min 6 chars)" required>
+                </div>
+
+                <div class="mb-3">
+                    <input type="password" id="reg-confirm-password" class="form-control" placeholder="Confirm Password" required>
+                </div>
+
+                <div id="register-message" class="alert d-none" role="alert"></div>
+                
+                <button type="submit" class="btn btn-register btn-lg w-100 mb-3">Register Now</button>
+            </form>
+            
+            <p class="text-center mb-0">
+                Already have an account? <a onclick="switchForm('login')" class="text-primary" style="cursor: pointer;">Login here</a>
+            </p>
+        </div>
+    </div>
+    
+    
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
+    <script>
+    // *************************************************************
+    // ** DUMMY CREDENTIALS HATA DIYE GAYE HAIN. **
+    // ** Ab yeh script seedhe Node.js/Express backend API se connect hoga. **
+    // *************************************************************
+    
+    function switchForm(formType) {
+        const loginSection = document.getElementById('loginSection');
+        const registerSection = document.getElementById('registerSection');
+        
+        loginSection.classList.toggle('d-none', formType === 'register');
+        registerSection.classList.toggle('d-none', formType === 'login');
+        
+        document.getElementById('login-message').classList.add('d-none');
+        document.getElementById('register-message').classList.add('d-none');
+    }
+
+    function displayMessage(element, message, type) {
+        element.textContent = message;
+        element.classList.remove('d-none', 'alert-success', 'alert-danger', 'alert-warning');
+        element.classList.add(`alert-${type}`);
+    }
+
+    // --- LOGIN LOGIC (Connects to /api/login) ---
+    async function handleLogin(e, roleCheck) {
+        e.preventDefault(); 
+        const loginMessage = document.getElementById('login-message');
+        loginMessage.classList.add('d-none');
+
+        const username = document.getElementById('login-username').value.trim(); // This can be email or username
+        const password = document.getElementById('login-password').value.trim();
+
+        if (!username || !password) {
+            displayMessage(loginMessage, 'Please enter both email/username and password.', 'danger');
+            return;
+        }
+
+        try {
+            const response = await fetch('/api/login', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ username, password })
+            });
+
+            const data = await response.json(); // Expected: { success, role, name, email, user_id }
+
+            if (data.success) {
+                // 1. Role Check: If user logs in with the wrong button, warn them.
+                if (data.role !== roleCheck) {
+                    displayMessage(loginMessage, `You are a ${data.role.toUpperCase()}. Please use the correct login button.`, 'warning');
+                    return;
+                }
+                
+                // 2. Login SUCCESS: Save user info and redirect
+                localStorage.setItem('userLoggedIn', 'true');
+                localStorage.setItem('userRole', data.role);
+                localStorage.setItem('userName', data.name);
+                localStorage.setItem('userEmail', data.email); // Saving Email
+                // ✅ Badlav 1: user_id save kiya gaya hai
+                localStorage.setItem('user_id', data.user_id);
+                
+                displayMessage(loginMessage, `${data.role.toUpperCase()} Login Successful! Redirecting...`, 'success');
+
+                setTimeout(() => {
+                    // ✅ Badlav 2: User ko 'user-dashboard.html' par redirect kiya gaya hai
+                    window.location.href = data.role === 'admin' ? 'admin-dashboard.html' : 'user-dashboard.html';
+                }, 1000);
+
+            } else {
+                // Login FAILURE
+                displayMessage(loginMessage, data.message || 'Invalid credentials. Please check your email/username and password.', 'danger');
+            }
+        } catch (error) {
+            console.error('Login Fetch Error:', error);
+            displayMessage(loginMessage, 'Network error. Could not connect to the server (Is Node.js running on Port 3000?).', 'danger');
+        }
+    }
+    
+    // --- REGISTRATION LOGIC (Connects to /api/register) ---
+    async function handleRegister(e) {
+        e.preventDefault();
+        const registerMessage = document.getElementById('register-message');
+        registerMessage.classList.add('d-none');
+
+        const name = document.getElementById('reg-username').value.trim(); 
+        const email = document.getElementById('reg-email').value.trim(); // <-- Now exists in HTML
+        const password = document.getElementById('reg-password').value.trim();
+        const confirmPassword = document.getElementById('reg-confirm-password').value.trim();
+        
+        if (password !== confirmPassword) {
+            displayMessage(registerMessage, 'Error: Passwords do not match!', 'danger');
+            return;
+        }
+
+        if (password.length < 6) {
+            displayMessage(registerMessage, 'Error: Password must be at least 6 characters long.', 'danger');
+            return;
+        }
+
+        try {
+            const response = await fetch('/api/register', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ name, email, password })
+            });
+
+            const data = await response.json();
+
+            if (data.success) {
+                displayMessage(registerMessage, data.message, 'success');
+                setTimeout(() => {
+                    switchForm('login');
+                    document.getElementById('registerForm').reset();
+                    document.getElementById('login-username').value = email; // Prefill login email
+                }, 2000);
+            } else {
+                displayMessage(registerMessage, data.message || 'Registration failed.', 'danger');
+            }
+        } catch (error) {
+            displayMessage(registerMessage, 'Network error during registration.', 'danger');
+        }
+    }
+
+    // --- DOM READY SETUP ---
+    document.addEventListener('DOMContentLoaded', () => {
+        const loginForm = document.getElementById('loginForm');
+        const registerForm = document.getElementById('registerForm');
+        const userLoginButton = document.getElementById('userLoginButton');
+        const adminLoginButton = document.getElementById('adminLoginButton');
+
+        userLoginButton.addEventListener('click', (e) => handleLogin(e, 'user'));
+        adminLoginButton.addEventListener('click', (e) => handleLogin(e, 'admin'));
+        
+        loginForm.addEventListener('submit', (e) => e.preventDefault());
+
+        if (registerForm) {
+            registerForm.addEventListener('submit', handleRegister);
+        }
+    });
+    </script>
+</body>
+</html>
